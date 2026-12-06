@@ -32,9 +32,9 @@ cd minispring
 mvn clean verify
 ```
 
-当前 `feature/a-core-creation-venue` 分支包含成员 A 的第一周成果：Bean 注册/查找、构造器 DI、
-Qualifier、循环依赖检测、Context 外观、限定目录扫描、场地登记示例及相关测试，共 13 个测试全部通过。
-B 的作用域/生命周期与图书借阅、C 的代理/统计与命令队列尚未合入；详见 `docs/A_week1_design_notes.md`。
+当前 `main` 已包含成员 A 的第一周成果（提交 `ba044ec`）：Bean 注册/查找、构造器 DI、Qualifier、
+循环依赖检测、Context 外观、限定目录扫描、场地登记示例及相关测试，共 13 个测试全部通过。
+B 的作用域/生命周期与图书借阅、C 的代理/统计与命令队列尚未合入；完成清单与交接见下文。
 
 ## 场地登记演示
 
@@ -53,9 +53,85 @@ java -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.d
 通知 -> 小林 : 场地已登记:A-801:教学楼 201
 ```
 
+## 第一周进展（成员 A，已在 main）
+
+按《MiniSpring_项目架构与三人两周分工》中 A 的分工，D1–D3 与 D5–D7 中属于 A 的部分已完成：
+
+| 项目 | 已完成内容 | 位置 / 证据 |
+|---|---|---|
+| 定义与注册 | 5 个注解、`BeanDefinition`、`BeanDefinitionRegistry`、唯一名称与状态检查 | `minispring-core/.../annotation`、`definition` |
+| 创建与 DI | 单 public 构造器反射创建、按类型候选、`@Qualifier`、缺失/歧义/类型不符报错、循环路径与标记复位 | `creation/BeanCreator`、`DefaultBeanFactory` |
+| 外观与状态机 | `register` / `start` / `getBean(String,Class)` / `close` / 统计快照入口，`AutoCloseable` | `context/MiniApplicationContext` |
+| 进阶选做扫描 | `ctx.scan(pkg)`、`@Component`、目录模式、只生成定义不实例化、统一走注册表 | `scan/ComponentScanner` |
+| 场地登记 | `VenueOperations`、`VenueService`、`VenueStore`、邮件/校园两种模拟通知、可运行入口 | `demo-venue` 全部 |
+| 测试 | T01、T04–T07、T14、V02、重复注册/缺失/多构造器/关闭后获取、扫描、SPI 顺序 | `minispring-tests` 4 个测试类 |
+| 设计材料 | D1 接口契约、计算规则、Bean 创建时序图、真实结果、限制与交接 | `docs/A_week1_design_notes.md` |
+
+**真实执行结果**（JDK 21.0.12.1，Maven 3.9.16，命令 `mvn clean verify`）：
+13 个测试，0 失败 / 0 错误 / 0 跳过。场地演示输出见上一节。
+未冒充 B/C 的测试结果：T02/T03/T08、T09–T13、T15–T18 尚未由责任人执行。
+
+## 第一周后续交接（D4–D7）
+
+### 各自接手什么
+
+| 成员 | 需要实现 / 完成 | 主要位置 | 负责测试 |
+|---|---|---|---|
+| B | `ScopeManager`、`LifecycleManager` 的真实实现；图书借阅全部业务与短信适配 | `minispring-core` 中 B 的目录、`demo-library` | T02、T03、T08、T15–T18，销毁异常后继续清理、重复关闭、prototype 不自动销毁 |
+| C | `ProxyFactory`、日志/计时拦截器与责任链、`MetricsBeanFactory`；命令队列；构建与打包 | `minispring-core` 中 C 的目录、`demo-library/command`、根 pom | T09–T13、无接口却标注 `@Monitored`、命令队列、全量 `mvn clean verify` |
+| A | 保持 `register`/DI/Context/扫描/场地代码不变；负责接线、联调与 D7 全量回归 | A 的既有文件，仅装配入口 | T01、T04–T07、T14 已通过；联调失败按归属修复 |
+
+### D1 已冻结的接口契约（B/C 直接实现，不要改对方或 A 的实现类）
+
+| 接口 | 包 | 实现者 | 必须遵守的约定 |
+|---|---|---|---|
+| `BeanFactory` | `core.spi` | A 的 `DefaultBeanFactory`；C 的 `MetricsBeanFactory` | 装饰器与真实实现同接口；内部递归依赖不走装饰器 |
+| `ScopeManager` | `core.spi` | B | `lookup` 返回已缓存 singleton；`store` 对 prototype 必须是 no-op；只存成功对象 |
+| `ManagedBean` | `core.spi` | B 使用 | 同时保存 `target`（销毁用）与 `external`（可能是代理） |
+| `LifecycleManager` | `core.spi` | B | `initialize` 成功后才跟踪；`onCreationFailed` 回滚；`destroyAll` 逆序且单项失败继续 |
+| `ProxyFactory` | `core.spi` | C | 输入已初始化 target，返回原对象或 JDK 接口代理；无接口却需增强要报清晰异常 |
+| `MethodInterceptor` / `MethodInvocation` | `core.spi` | C | 日志外层、计时内层；`proceed()` 推进且目标只执行一次；异常原样传播 |
+| `BeanAccessStatsProvider` | `core.context` | C 的 `MetricsBeanFactory` | 只读快照；读取统计本身不计数 |
+
+调用顺序：`register/scan [A]` → `start [A]` → 外部 `getBean [A]` → `Metrics [C]` → `DefaultBeanFactory [A]`
+→ `ScopeManager.lookup [B]` → `BeanCreator [A]`（递归依赖走内部工厂）→ `initialize [B]` → `decorate [C]`
+→ `store [B]` → 返回；`close [A]` → `destroyAll [B]` → `clear`。
+
+### 集成步骤
+
+1. B、C 各自实现上述接口，**不要修改** `DefaultBeanFactory`、`MiniApplicationContext` 或对方的实现类。
+2. 把装配入口从无参构造改为四参数构造（`core.support` 的过渡实现保留在仓库中但不再使用）：
+
+   ```java
+   MiniApplicationContext ctx = new MiniApplicationContext(
+           bScopeManager,                         // B
+           bLifecycleManager,                     // B
+           cProxyFactory,                         // C
+           factory -> new MetricsBeanFactory(factory)); // C
+   ```
+
+3. 场地登记与图书借阅分别用真实组件跑通；A 的 13 个测试必须仍然通过。
+4. 每次联调失败记录「输入、预期、实际、复现命令」，由故障归属人修复，不重复实现别人的功能。
+
+### D4–D7 验收清单
+
+- **D4**：接 B/C 组件；场地经真实容器执行；A 接上统计入口并验证外部请求只计一次。
+- **D5**：A 回归循环路径/标记恢复与异常测试；B 完成 Destroy 逆序与异常继续；C 完成 T09–T13。
+- **D6**：场地集成完成；扫描结果统一进入注册表；图书接真实容器；命令队列接真实借还接口。
+- **D7**：三人全量回归，`mvn clean verify` 留下真实结果；未通过项列明责任人、复现步骤与下次修复时间。
+
+### 当前已知限制
+
+- B/C 实现未合入前，`new MiniApplicationContext()` 使用 `core.support` 的过渡作用域/生命周期/代理实现；
+  它们仅用于本周可运行验证，不能替代 B/C 的最终实现。
+- 扫描只识别普通编译输出目录中直接标注 `@Component` 的具体类，按简单名首字母小写命名；
+  不扫描 JAR、模块路径、内部类或组合注解；重名明确报错。
+- 场地通知为内存测试替身，不发送真实邮件；代理轨迹由测试替身记录，C 的真实日志/计时拦截器待集成。
+- 容器按任务书只要求单线程正确性；不支持字段/Setter/集合注入。
+
 ## 开发约定
 
-- `main` 分支保存可集成、可验证的版本。
-- 各成员在独立功能分支开发，通过合并请求集成到 `main`。
+- 当前直接在 `main` 上提交可集成、可验证的版本，提交前运行所属模块测试。
 - 核心模块不依赖 Spring、Guice 或具体业务模块。
-- 提交前应运行所属模块测试，并如实记录尚未完成或尚未验证的功能。
+- 不修改他人负责的实现类；问题按归属修复。
+- 如实记录尚未完成或尚未验证的功能，不把未运行的测试写成通过。
