@@ -26,13 +26,32 @@ cd minispring
 
 ## 构建与测试
 
-项目骨架完成后，可在项目根目录运行：
+在项目根目录运行（JDK 21）：
 
 ```bash
 mvn clean verify
 ```
 
-当前仓库处于初始化阶段，模块代码、示例程序和具体运行命令将在后续开发中补充。
+当前 `feature/a-core-creation-venue` 分支包含成员 A 的第一周成果：Bean 注册/查找、构造器 DI、
+Qualifier、循环依赖检测、Context 外观、限定目录扫描、场地登记示例及相关测试，共 13 个测试全部通过。
+B 的作用域/生命周期与图书借阅、C 的代理/统计与命令队列尚未合入；详见 `docs/A_week1_design_notes.md`。
+
+## 场地登记演示
+
+```bash
+mvn -q -pl demo-venue -am package
+java -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.demo.venue.VenueApplication
+```
+
+（Linux/macOS 下把 classpath 分隔符 `;` 换成 `:`。）
+
+预期输出：
+
+```text
+回执: 场地已登记:A-801:教学楼 201
+登记总数: 1
+通知 -> 小林 : 场地已登记:A-801:教学楼 201
+```
 
 ## 开发约定
 
