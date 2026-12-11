@@ -165,13 +165,14 @@ cd D:/大学作业/大三上/软件开发框架与设计模式/MiniSpring/minisp
 mvn clean verify
 
 # 场地登记（真实 AOP）
-java -Dfile.encoding=UTF-8 -cp "demo-venue/target/classes;minispring-core/target/classes" \
-  edu.course.demo.venue.VenueApplication
+java "-Dfile.encoding=UTF-8" -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.demo.venue.VenueApplication
 
 # A 的框架综合演示：注册/DI/循环/扫描/场地
-java -Dfile.encoding=UTF-8 -cp "demo-venue/target/classes;minispring-core/target/classes" \
-  edu.course.demo.venue.FrameworkDemo
+java "-Dfile.encoding=UTF-8" -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.demo.venue.FrameworkDemo
 ```
+
+> 注：`-Dfile.encoding=UTF-8` 必须带引号。PowerShell 会把不带引号的该参数拆开，
+> 报"找不到或无法加载主类 .encoding=UTF-8"；带引号在 bash/PowerShell 下都可用。
 
 ### 6.3 综合演示真实输出（摘要）
 

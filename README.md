@@ -57,8 +57,7 @@ ba044ec feat(a): 完成成员A第一周容器核心、场地登记与扫描
 
 ```bash
 mvn -q -pl demo-venue -am package
-java -Dfile.encoding=UTF-8 -cp "demo-venue/target/classes;minispring-core/target/classes" \
-  edu.course.demo.venue.FrameworkDemo
+java "-Dfile.encoding=UTF-8" -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.demo.venue.FrameworkDemo
 ```
 
 依次演示：按名称/接口查找、构造器 DI + `@Qualifier`、循环依赖完整路径与失败标记复位、
@@ -67,8 +66,7 @@ java -Dfile.encoding=UTF-8 -cp "demo-venue/target/classes;minispring-core/target
 ### 场地登记（成员 A）
 
 ```bash
-java -Dfile.encoding=UTF-8 -cp "demo-venue/target/classes;minispring-core/target/classes" \
-  edu.course.demo.venue.VenueApplication
+java "-Dfile.encoding=UTF-8" -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.demo.venue.VenueApplication
 ```
 
 真实输出（`@Monitored` 的 `reserve` 经 C 的日志/计时链，下面为终端命令的输出模式）：
@@ -83,15 +81,15 @@ java -Dfile.encoding=UTF-8 -cp "demo-venue/target/classes;minispring-core/target
 
 ```bash
 mvn -q -pl demo-library -am package
-java -Dfile.encoding=UTF-8 -cp "demo-library/target/classes;minispring-core/target/classes" \
-  edu.course.demo.library.LibraryApplication
+java "-Dfile.encoding=UTF-8" -cp "demo-library/target/classes;minispring-core/target/classes" edu.course.demo.library.LibraryApplication
 ```
 
 输出一次学生借阅、一次归还，以及 2 条审计事件和 2 条模拟短信。设计见
 [`docs/B_week1_design_notes.md`](docs/B_week1_design_notes.md)。
 
 > Windows 下 classpath 分隔符用 `;`；Linux/macOS 换成 `:`。设计文档与演示输出中的中文，
-> 建议加 `-Dfile.encoding=UTF-8`，或在终端将编码设为 UTF-8。
+> 建议加 `"-Dfile.encoding=UTF-8"`。**参数要带引号**：PowerShell 会把不带引号的 `-Dfile.encoding=UTF-8`
+> 拆开（报"找不到主类 .encoding=UTF-8"），bash 下带引号也无影响，因此统一写成带引号的单行命令。
 
 ## 第一周进展（成员 A）
 
