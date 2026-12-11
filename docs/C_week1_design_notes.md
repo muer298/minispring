@@ -13,7 +13,7 @@
 | D3 | 日志/计时顺序与异常 finally；统计装饰器 | `LoggingInterceptor`、`TimingInterceptor`、`core/metrics/MetricsBeanFactory` | 已完成并测试 |
 | D4 | 交付 AOP 并与 A 的统计入口对接 | `AopProxyFactory` 等实现；通过 `MiniApplicationContext` 四参数构造注入（默认装配点属 A，本分支未修改） | 已完成并测试 |
 | D5 | 完成 T09–T13；命令层用业务接口替身开发 | `AopProxyTest`、`MetricsTest`、`CommandQueueTest` | 已完成 |
-| D6 | 接真实借还接口，验证命令队列 | `commandQueueDrivesRealLibraryService` 使用 B 的 `DefaultLibraryService` | 已完成并测试 |
+| D6 | 接真实借还接口，验证命令队列及打包脚本 | `commandQueueDrivesRealLibraryService` 使用 B 的 `DefaultLibraryService`；`scripts/package.ps1` | 已完成并测试 |
 | D7 | 全量回归、核对测试发现 | `mvn clean verify`：45 个测试，0 失败 | 已完成 |
 
 合并记录：`origin/b`（`fc414ca` 业务实现、`41dfcf6` 文档）已合入 `c`。
@@ -218,6 +218,33 @@ sequenceDiagram
 
 回归确认：A 的 13 个测试、B 的 12 个测试在合并后全部通过，未被 C 的组件影响。
 
+### 7.1 D6 交付脚本真实验证
+
+`scripts/package.ps1` 负责「干净构建 → 从 surefire 报告核对真实测试数 → 生成源码包 → 结构自检 →
+设计文档存在时生成外层提交包」。在项目根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/package.ps1 -GroupName 第三组
+```
+
+本次真实输出（JDK 21.0.8，Maven 3.9.16）：
+
+```text
+[INFO] BUILD SUCCESS
+
+=== 测试汇总（surefire 报告） ===
+Tests run: 45, Failures: 0, Errors: 0, Skipped: 0
+[OK] 全部测试通过且无跳过项
+[OK] 源码包结构自检通过（根目录为 pom.xml、README.md 与四个模块，无外套目录）
+
+[提示] 未找到设计文档 'MiniSpring项目设计文档.docx'，已生成源码包，跳过外层提交包。
+       将 DOCX 放到项目根目录后重新运行，即可生成 第三组_MiniSpring.zip。
+源码包: dist/MiniSpring源代码.zip
+```
+
+脚本对失败、错误、跳过项或零测试一律返回非零退出码；外层包强制要求「恰好两个文件」，
+设计文档缺失时只提示而不伪造空文档。
+
 ## 8. 已知限制
 
 1. 只支持 JDK 接口代理，不引入 CGLIB；无接口却标注 `@Monitored` 会明确失败，而不是悄悄不增强。
@@ -237,4 +264,4 @@ sequenceDiagram
   `DefaultBeanFactory` 无需改动；场地 demo 的 `VenueService` 已标注 `@Monitored`，切换已验证无回归。
 - 给 B：`LibraryOperations` 签名保持一致；`DefaultLibraryService.borrow/returnBook` 上的 `@Monitored`
   在真实代理链下已被正确增强（D6 集成测试覆盖）。
-- 待第二周完成：交付/打包脚本、统一 README 汇总、最终 DOCX 设计文档合并。
+- 交付脚本已完成（`scripts/package.ps1`，验证输出见 7.1）；待第二周完成：统一 README 汇总与最终 DOCX 设计文档合并。
