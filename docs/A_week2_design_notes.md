@@ -81,6 +81,15 @@ mvn clean verify
 # 合计 46 个测试，BUILD SUCCESS
 ```
 
+真实截图证据（时间戳 2026-12-11 15:02）：
+
+![全量回归结果：tests 42 通过、五个模块 SUCCESS、BUILD SUCCESS](screenshots/01-mvn-clean-verify.png)
+
+![demo-library 测试结果：LibraryServiceTest，Tests run 4，全部通过](screenshots/02-demo-library-tests.png)
+
+> 两张合计证明 42 + 4 = 46 个测试全部通过；第一张只显示 `minispring-tests` 的 42 项，
+> 第二张补齐 `demo-library` 的 4 项（B 的图书业务测试，由 B 负责，此处仅作全量回归的完整性证据）。
+
 ## 4. D10：Bean 创建及注入时序图（最终版）
 
 三人组件已合入，时序图更新为真实实现（相对第一周草稿，把 C 的代理标记为真实 AOP、
@@ -159,6 +168,10 @@ sequenceDiagram
 `getRegisteredCount()` 返回登记条数。`@Monitored` 的 `reserve` 在真实容器里被 AOP 代理，
 调用时经过日志外层、计时内层的责任链。
 
+场地登记独立运行的真实截图（回执、登记总数、模拟通知三行齐全）：
+
+![VenueApplication 运行截图：AOP 日志/计时链、回执、登记总数 1、通知小林](screenshots/05-venue-application.png)
+
 ### 6.2 演示命令（真实可复现）
 
 ```bash
@@ -196,6 +209,12 @@ Qualifier 选中 emailNotice: 场地已登记:DEMO-1:实验楼 302
 场地已登记:A-801:教学楼 201
 访问统计: total=1, success=1, failed=0（读取快照不计入）
 ```
+
+综合演示的真实截图（图 1 展示第 ①–⑤ 段，其第 ⑤ 段末尾被终端截断；图 2 补齐第 ⑤ 段的回执与统计）：
+
+![FrameworkDemo 截图上半：查找/DI+Qualifier/循环 a->b->a+标记复位/扫描一致性/场地 AOP 开头](screenshots/03-framework-demo-part1.png)
+
+![FrameworkDemo 截图下半：第 5 段场地登记回执与访问统计 total=1/success=1/failed=0](screenshots/04-framework-demo-part2.png)
 
 ## 7. A 的设计决策与已知限制
 
