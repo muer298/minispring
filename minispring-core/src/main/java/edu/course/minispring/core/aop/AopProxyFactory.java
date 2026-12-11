@@ -62,17 +62,15 @@ public final class AopProxyFactory implements ProxyFactory {
         return Proxy.newProxyInstance(
                 target.getClass().getClassLoader(),
                 interfaces,
-                new Handler(target, definition));
+                new Handler(target));
     }
 
-    /** 每个代理绑定一个 Handler；一次代理调用对应一个 DefaultMethodInvocation，保证目标只执行一次。 */
+    /** 每个代理绑定一个 Handler；一次代理调用对应一个 ChainedMethodInvocation，保证目标只执行一次。 */
     private final class Handler implements InvocationHandler {
         private final Object target;
-        private final BeanDefinition definition;
 
-        Handler(Object target, BeanDefinition definition) {
+        Handler(Object target) {
             this.target = target;
-            this.definition = definition;
         }
 
         @Override

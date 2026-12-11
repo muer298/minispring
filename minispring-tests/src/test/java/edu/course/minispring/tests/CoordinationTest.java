@@ -25,27 +25,29 @@ class CoordinationTest {
 
     @Test
     void coordinatesCreateInitProxyAndStoreInOrder() {
-        MiniApplicationContext ctx = new MiniApplicationContext(
-                new RecordingScope(), new RecordingLifecycle(), new RecordingProxy());
-        ctx.register("alpha", Alpha.class, ScopeType.SINGLETON);
-        ctx.start();
-        ctx.getBean("alpha");
+        try (MiniApplicationContext ctx = new MiniApplicationContext(
+                new RecordingScope(), new RecordingLifecycle(), new RecordingProxy())) {
+            ctx.register("alpha", Alpha.class, ScopeType.SINGLETON);
+            ctx.start();
+            ctx.getBean("alpha");
 
-        assertEquals(List.of("init:alpha", "proxy:alpha", "store:alpha"), events);
+            assertEquals(List.of("init:alpha", "proxy:alpha", "store:alpha"), events);
+        }
     }
 
     @Test
     void failedCreationIsNotStoredAndDoesNotLeaveCreationMark() {
-        MiniApplicationContext ctx = new MiniApplicationContext(
-                new RecordingScope(), new RecordingLifecycle(), new RecordingProxy());
-        ctx.register("two", TwoConstructors.class, ScopeType.SINGLETON);
-        ctx.register("alpha", Alpha.class, ScopeType.SINGLETON);
-        ctx.start();
+        try (MiniApplicationContext ctx = new MiniApplicationContext(
+                new RecordingScope(), new RecordingLifecycle(), new RecordingProxy())) {
+            ctx.register("two", TwoConstructors.class, ScopeType.SINGLETON);
+            ctx.register("alpha", Alpha.class, ScopeType.SINGLETON);
+            ctx.start();
 
-        assertThrows(BeanCreationException.class, () -> ctx.getBean("two"));
-        assertEquals(List.of(), events);
-        ctx.getBean("alpha");
-        assertEquals(List.of("init:alpha", "proxy:alpha", "store:alpha"), events);
+            assertThrows(BeanCreationException.class, () -> ctx.getBean("two"));
+            assertEquals(List.of(), events);
+            ctx.getBean("alpha");
+            assertEquals(List.of("init:alpha", "proxy:alpha", "store:alpha"), events);
+        }
     }
 
     public static class Alpha {
