@@ -84,7 +84,8 @@ mvn clean verify
 ## 4. D10：Bean 创建及注入时序图（最终版）
 
 三人组件已合入，时序图更新为真实实现（相对第一周草稿，把 C 的代理标记为真实 AOP、
-把统计装饰器标记为默认可选装配）：
+把统计装饰器标记为默认可选装配）。同目录下 `bean-creation-sequence.png` 是本图的 PNG 渲染版，
+可直接插入 DOCX：
 
 ```mermaid
 sequenceDiagram
