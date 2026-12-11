@@ -32,9 +32,21 @@ cd minispring
 mvn clean verify
 ```
 
-当前 `b` 分支已包含成员 A、B、C 的第一周成果：A 完成 Bean 创建、DI、扫描和场地登记；
-B 完成作用域、生命周期、图书借还、事件、通知、审计与短信适配；C 完成正式 AOP、Metrics 和命令队列。
+当前 `main` 分支已包含成员 A、B、C 的第一周成果：A 完成 Bean 创建、DI、扫描和场地登记；
+B 完成作用域、生命周期、图书借还、事件、通知、审计与短信适配；
+C 完成 JDK 接口代理、日志/计时责任链、访问统计装饰器与命令队列。
 JDK 21 下共 46 个测试全部通过，其中包含“B 图书业务 → C 正式代理与 Metrics”的真实集成测试。
+
+## 交付与打包
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/package.ps1 -GroupName 第三组
+```
+
+脚本依次执行：干净构建 → 从 surefire 报告核对真实测试数量（出现失败、错误、跳过或零测试即判为不通过）
+→ 生成 `dist/MiniSpring源代码.zip` 并自检结构（根目录为 `pom.xml`、`README.md` 与四个模块，不含 `target/`）
+→ 若项目根目录存在 `MiniSpring项目设计文档.docx`，再生成 `<组名>_MiniSpring.zip`（恰好两个文件）。
+`dist/` 已在 `.gitignore` 中排除。
 
 ## 场地登记演示
 
