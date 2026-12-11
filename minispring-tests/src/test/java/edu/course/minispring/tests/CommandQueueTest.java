@@ -1,11 +1,15 @@
 package edu.course.minispring.tests;
 
+import edu.course.demo.library.LibraryApplication;
 import edu.course.demo.library.api.LibraryOperations;
 import edu.course.demo.library.command.BorrowCommand;
 import edu.course.demo.library.command.CommandExecutor;
 import edu.course.demo.library.command.CommandResult;
 import edu.course.demo.library.command.LibraryCommand;
 import edu.course.demo.library.command.ReturnCommand;
+import edu.course.demo.library.model.Book;
+import edu.course.demo.library.repository.InMemoryBookRepository;
+import edu.course.minispring.core.context.MiniApplicationContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -124,6 +128,26 @@ class CommandQueueTest {
         assertEquals(1, results.get(1).index());
         assertTrue(results.get(0).commandSummary().startsWith("BorrowCommand"));
         assertTrue(results.get(1).commandSummary().startsWith("ReturnCommand"));
+    }
+
+    // ========== D6：命令队列接 B 的真实借还接口 ==========
+
+    @Test
+    void commandQueueDrivesRealLibraryService() {
+        try (MiniApplicationContext context = LibraryApplication.createContext()) {
+            InMemoryBookRepository books = context.getBean(InMemoryBookRepository.class);
+            books.save(new Book("B-301", "命令队列里的设计模式"));
+
+            CommandExecutor executor = new CommandExecutor(context.getBean(LibraryOperations.class));
+            List<CommandResult> results = executor.execute(List.of(
+                    new BorrowCommand("B-301", "13700000000", "STUDENT"),
+                    new ReturnCommand("B-301", "13700000000")));
+
+            assertEquals(2, results.size());
+            assertTrue(results.stream().allMatch(CommandResult::success), "真实业务下借还都应成功");
+            assertTrue(results.get(0).output().startsWith("BORROWED:B-301"));
+            assertTrue(results.get(1).output().startsWith("RETURNED:B-301"));
+        }
     }
 
     // ========== 测试替身 ==========
