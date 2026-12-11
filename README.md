@@ -32,9 +32,9 @@ cd minispring
 mvn clean verify
 ```
 
-当前 `main` 已包含成员 A 的第一周成果（提交 `ba044ec`）：Bean 注册/查找、构造器 DI、Qualifier、
-循环依赖检测、Context 外观、限定目录扫描、场地登记示例及相关测试，共 13 个测试全部通过。
-B 的作用域/生命周期与图书借阅、C 的代理/统计与命令队列尚未合入；完成清单与交接见下文。
+当前 `b` 分支已包含成员 A 与 B 的第一周成果：A 完成 Bean 创建、DI、扫描和场地登记；
+B 完成作用域、生命周期、图书借还、事件、通知、审计与短信适配。JDK 21 下共 25 个测试全部通过。
+C 的代理、统计和命令队列仍在独立 `c` 分支，尚未合入本分支。
 
 ## 场地登记演示
 
@@ -53,6 +53,27 @@ java -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.d
 通知 -> 小林 : 场地已登记:A-801:教学楼 201
 ```
 
+## 图书借还演示
+
+```bash
+mvn -q -pl demo-library -am package
+java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course.demo.library.LibraryApplication
+```
+
+预期会输出一次学生借阅、一次归还，以及 2 条审计事件和 2 条模拟短信。完整设计、代码映射和测试证据见
+[`docs/B_week1_design_notes.md`](docs/B_week1_design_notes.md)。
+
+## 第一周进展（成员 B，已在 b）
+
+| 项目 | 已完成内容 | 位置 / 证据 |
+|---|---|---|
+| 作用域 | singleton 缓存、prototype 每次创建、目标/对外引用分离 | `core/scope/DefaultScopeManager`、`ManagedBean` |
+| 生命周期 | Init、失败恢复、单例跟踪、Destroy 逆序清理、异常继续、重复关闭 | `core/lifecycle/DefaultLifecycleManager` |
+| 图书业务 | 借还接口、状态校验、学生/教师借期、记录与内存存储 | `demo-library` 的 `model`、`state`、`strategy`、`service` |
+| 事件与通知 | 同步成功事件、审计监听器、通知监听器、短信适配器 | `demo-library` 的 `event`、`notification` |
+| 容器集成 | 真实构造器 DI、singleton、生命周期与业务演示 | `LibraryApplication`、`LibraryIntegrationTest` |
+| 测试 | T02、T03、T08、T15—T18及销毁/失败边界 | `ScopeLifecycleTest`、`LibraryServiceTest` |
+
 ## 第一周进展（成员 A，已在 main）
 
 按《MiniSpring_项目架构与三人两周分工》中 A 的分工，D1–D3 与 D5–D7 中属于 A 的部分已完成：
@@ -67,17 +88,16 @@ java -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.d
 | 测试 | T01、T04–T07、T14、V02、重复注册/缺失/多构造器/关闭后获取、扫描、SPI 顺序 | `minispring-tests` 4 个测试类 |
 | 设计材料 | D1 接口契约、计算规则、Bean 创建时序图、真实结果、限制与交接 | `docs/A_week1_design_notes.md` |
 
-**真实执行结果**（JDK 21.0.12.1，Maven 3.9.16，命令 `mvn clean verify`）：
-13 个测试，0 失败 / 0 错误 / 0 跳过。场地演示输出见上一节。
-未冒充 B/C 的测试结果：T02/T03/T08、T09–T13、T15–T18 尚未由责任人执行。
+**A 提交时的执行结果**（JDK 21.0.12.1，Maven 3.9.16，命令 `mvn clean verify`）：
+13 个测试，0 失败 / 0 错误 / 0 跳过。B 合入后当前分支的结果见 B 的设计说明。
 
-## 第一周后续交接（D4–D7）
+## 接口与后续集成交接
 
 ### 各自接手什么
 
 | 成员 | 需要实现 / 完成 | 主要位置 | 负责测试 |
 |---|---|---|---|
-| B | `ScopeManager`、`LifecycleManager` 的真实实现；图书借阅全部业务与短信适配 | `minispring-core` 中 B 的目录、`demo-library` | T02、T03、T08、T15–T18，销毁异常后继续清理、重复关闭、prototype 不自动销毁 |
+| B | 已完成 `ScopeManager`、`LifecycleManager` 的真实实现、图书借阅与短信适配 | `minispring-core` 中 B 的目录、`demo-library` | T02、T03、T08、T15–T18及生命周期边界已通过 |
 | C | `ProxyFactory`、日志/计时拦截器与责任链、`MetricsBeanFactory`；命令队列；构建与打包 | `minispring-core` 中 C 的目录、`demo-library/command`、根 pom | T09–T13、无接口却标注 `@Monitored`、命令队列、全量 `mvn clean verify` |
 | A | 保持 `register`/DI/Context/扫描/场地代码不变；负责接线、联调与 D7 全量回归 | A 的既有文件，仅装配入口 | T01、T04–T07、T14 已通过；联调失败按归属修复 |
 
@@ -122,8 +142,8 @@ java -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.d
 
 ### 当前已知限制
 
-- B/C 实现未合入前，`new MiniApplicationContext()` 使用 `core.support` 的过渡作用域/生命周期/代理实现；
-  它们仅用于本周可运行验证，不能替代 B/C 的最终实现。
+- `new MiniApplicationContext()` 已使用 B 的真实作用域和生命周期；代理仍暂用 `core.support` 的过渡实现，
+  待 C 分支集成后替换为正式 AOP 实现。
 - 扫描只识别普通编译输出目录中直接标注 `@Component` 的具体类，按简单名首字母小写命名；
   不扫描 JAR、模块路径、内部类或组合注解；重名明确报错。
 - 场地通知为内存测试替身，不发送真实邮件；代理轨迹由测试替身记录，C 的真实日志/计时拦截器待集成。
@@ -131,7 +151,7 @@ java -cp "demo-venue/target/classes;minispring-core/target/classes" edu.course.d
 
 ## 开发约定
 
-- 当前直接在 `main` 上提交可集成、可验证的版本，提交前运行所属模块测试。
+- 各成员在独立分支提交可集成、可验证的版本，合并前运行所属模块测试。
 - 核心模块不依赖 Spring、Guice 或具体业务模块。
 - 不修改他人负责的实现类；问题按归属修复。
 - 如实记录尚未完成或尚未验证的功能，不把未运行的测试写成通过。
