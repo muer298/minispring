@@ -15,6 +15,8 @@
 | D5 | 完成 T09–T13；命令层用业务接口替身开发 | `AopProxyTest`、`MetricsTest`、`CommandQueueTest` | 已完成 |
 | D6 | 接真实借还接口，验证命令队列及打包脚本 | `commandQueueDrivesRealLibraryService` 使用 B 的 `DefaultLibraryService`；`scripts/package.ps1` | 已完成并测试 |
 | D7 | 全量回归、核对测试发现 | `mvn clean verify`：45 个测试，0 失败 | 已完成 |
+| D8 | 借还命令顺序、失败继续、真实代理集成 | `RealProxyCommandIntegrationTest`（3 个用例，真实 `AopProxyFactory` + `MetricsBeanFactory`） | 已完成并测试 |
+| D9 | 冻结 AOP/统计/命令，核对构建与全部测试 | `mvn clean verify`：48 个测试，0 失败 0 跳过 | 已完成 |
 
 合并记录：`origin/b`（`fc414ca` 业务实现、`41dfcf6` 文档）已合入 `c`。
 双方对 `LibraryOperations` 的内容完全一致（blob 相同），因此无冲突。
@@ -190,8 +192,8 @@ sequenceDiagram
 ## 7. 测试计划与真实结果
 
 执行命令：`mvn clean verify`（JDK 21.0.8，Maven 3.9.16）。
-结果：**45 个测试，0 失败，0 错误，0 跳过；BUILD SUCCESS**
-（`demo-library` 4 个 + `minispring-tests` 41 个）。
+结果：**48 个测试，0 失败，0 错误，0 跳过；BUILD SUCCESS**
+（`demo-library` 4 个 + `minispring-tests` 44 个）。
 
 | 编号 | 测试类 / 方法 | 覆盖点 | 结果 |
 |---|---|---|---|
@@ -215,6 +217,9 @@ sequenceDiagram
 | 命令 | `CommandQueueTest.emptyQueueProducesNoResult` | 空队列无结果 | 通过 |
 | 命令 | `CommandQueueTest.resultIndexMatchesQueuePosition` | 结果序号与摘要正确 | 通过 |
 | D6 | `CommandQueueTest.commandQueueDrivesRealLibraryService` | 命令队列驱动 B 的真实 `DefaultLibraryService` | 通过 |
+| D8 | `RealProxyCommandIntegrationTest.commandQueueKeepsOrderAndContinuesAfterFailureThroughRealProxy` | 真实代理 + 统计装配下：顺序、失败继续、业务异常原样传播、命令不产生额外 getBean | 通过 |
+| D8 | `RealProxyCommandIntegrationTest.proxyChainEmitsLogThenTimerForBothSuccessAndFailure` | 固定轨迹 log-enter → timer-start → timer-end(OK/FAIL) → log-exit | 通过 |
+| D8 | `RealProxyCommandIntegrationTest.monitoredBeanWithoutInterfaceFailsClearlyAndCountsAsFailedRequest` | 无接口却标注 `@Monitored` 的清晰失败并计入 failed | 通过 |
 
 回归确认：A 的 13 个测试、B 的 12 个测试在合并后全部通过，未被 C 的组件影响。
 
@@ -227,13 +232,13 @@ sequenceDiagram
 powershell -ExecutionPolicy Bypass -File scripts/package.ps1 -GroupName 第三组
 ```
 
-本次真实输出（JDK 21.0.8，Maven 3.9.16）：
+本次真实输出（D9 复核时重跑，JDK 21.0.8，Maven 3.9.16）：
 
 ```text
 [INFO] BUILD SUCCESS
 
 === 测试汇总（surefire 报告） ===
-Tests run: 45, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
 [OK] 全部测试通过且无跳过项
 [OK] 源码包结构自检通过（根目录为 pom.xml、README.md 与四个模块，无外套目录）
 
@@ -244,6 +249,23 @@ Tests run: 45, Failures: 0, Errors: 0, Skipped: 0
 
 脚本对失败、错误、跳过项或零测试一律返回非零退出码；外层包强制要求「恰好两个文件」，
 设计文档缺失时只提示而不伪造空文档。
+
+### 7.2 D8 真实代理集成与 D9 冻结验证
+
+D8 新增 `RealProxyCommandIntegrationTest`。它与 B 的 `LibraryIntegrationTest` 的关键区别是装配方式：
+显式传入 `new AopProxyFactory(chain)` 与 `MetricsBeanFactory::new`，因此可以断言真实拦截轨迹与统计口径，
+而不是走默认的 `SimpleProxyFactory`。拦截器通过自定义 Logger 写入内存列表，不依赖 `System.out`：
+
+```text
+成功借阅: log: ENTER  DefaultLibraryService.borrow → timer: START → timer: END ... OK → log: EXIT   result=BORROWED:B-802...
+重复借阅: log: ENTER → timer: START → timer: END ... FAIL → log: EXIT   exception=LibraryBusinessException: 图书已有未归还记录: B-802
+```
+
+D9 冻结范围与核对结果：
+- 冻结范围：`core/aop`（`AopProxyFactory`、`ChainedMethodInvocation`、日志/计时拦截器）、
+  `core/metrics`、`demo-library/command`。此后只接受缺陷修复，不再新增对外能力。
+- 构建：`mvn clean verify` → 48 个测试，0 失败 0 错误 0 跳过，BUILD SUCCESS。
+- 打包：`scripts/package.ps1` 重跑，surefire 汇总与 Maven 输出一致，源码包结构自检通过。
 
 ## 8. 已知限制
 

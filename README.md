@@ -35,7 +35,7 @@ mvn clean verify
 当前 `c` 分支已包含三人第一周成果并完成 `b` 分支合并：A 完成 Bean 创建、DI、扫描和场地登记；
 B 完成作用域、生命周期、图书借还、事件、通知、审计与短信适配；
 C 完成 JDK 接口代理、日志/计时责任链、访问统计装饰器与命令队列。
-JDK 21 下共 45 个测试全部通过。
+JDK 21 下共 48 个测试全部通过。
 
 ## 交付与打包
 
@@ -75,7 +75,7 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course
 预期会输出一次学生借阅、一次归还，以及 2 条审计事件和 2 条模拟短信。完整设计、代码映射和测试证据见
 [`docs/B_week1_design_notes.md`](docs/B_week1_design_notes.md)。
 
-## 第一周进展（成员 B，已在 b）
+## 第一周进展（成员 B，已合入）
 
 | 项目 | 已完成内容 | 位置 / 证据 |
 |---|---|---|
@@ -86,7 +86,7 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course
 | 容器集成 | 真实构造器 DI、singleton、生命周期与业务演示 | `LibraryApplication`、`LibraryIntegrationTest` |
 | 测试 | T02、T03、T08、T15—T18及销毁/失败边界 | `ScopeLifecycleTest`、`LibraryServiceTest` |
 
-## 第一周进展（成员 A，已在 main）
+## 第一周进展（成员 A）
 
 按《MiniSpring_项目架构与三人两周分工》中 A 的分工，D1–D3 与 D5–D7 中属于 A 的部分已完成：
 
@@ -102,6 +102,18 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course
 
 **A 提交时的执行结果**（JDK 21.0.12.1，Maven 3.9.16，命令 `mvn clean verify`）：
 13 个测试，0 失败 / 0 错误 / 0 跳过。B 合入后当前分支的结果见 B 的设计说明。
+
+## 第一周进展（成员 C，已合入）
+
+| 项目 | 已完成内容 | 位置 / 证据 |
+|---|---|---|
+| 接口代理 | JDK 动态代理；只增强实现类 public 方法上的 `@Monitored`；无接口却需增强报清晰异常 | `core/aop/AopProxyFactory`、`ChainedMethodInvocation` |
+| 责任链 | 日志外层、计时内层；`proceed()` 推进且目标只执行一次；异常原样传播、两层 finally 均执行 | `LoggingInterceptor`、`TimingInterceptor` |
+| 访问统计 | 装饰 `BeanFactory`；外部 `getBean` 计数、内部递归不计数、快照只读 | `core/metrics/MetricsBeanFactory` |
+| 命令队列 | 统一 `LibraryCommand` + 借/还命令 + 内存顺序执行器；单条失败不阻塞后续 | `demo-library/command` |
+| 真实代理集成 | 命令队列经 C 的正式代理与统计装配驱动 B 的真实借还业务，并断言完整拦截轨迹 | `RealProxyCommandIntegrationTest` |
+| 交付工具 | 干净构建、按 surefire 报告核对真实测试数、源码包生成与结构自检 | `scripts/package.ps1` |
+| 设计材料 | 契约、四模型、模式、测试证据、限制与交接 | [`docs/C_week1_design_notes.md`](docs/C_week1_design_notes.md) |
 
 ## 接口与后续集成交接
 
