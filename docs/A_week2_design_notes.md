@@ -256,6 +256,20 @@ A 主责测试：`FrameworkCreationTest`（T01、T04–T07、T14）、`ScannerTe
   （`minispring-tests` 42 + `demo-library` 4；0 失败、0 错误、0 跳过）。
 - D12 综合演示五段全部成功，含循环路径 `a -> b -> a` 与"失败标记已复位"。
 
+**A 主责测试类单独运行证据**（IDEA 测试结果面板，共 5 类 15 个测试全绿）：
+
+| 测试类 | 测试数 | 证据截图 |
+|---|---|---|
+| FrameworkCreationTest（T01、T04–T07、T14） | 7 | `screenshots/06-framework-creation-test.png` |
+| ScanConsistencyTest（D8 一致性） | 2 | `screenshots/07-scan-consistency-test.png` |
+| ScannerTest（扫描） | 2 | `screenshots/08-scanner-test.png` |
+| VenueIntegrationTest（V02 场地） | 2 | `screenshots/09-venue-integration-test.png` |
+| CoordinationTest（SPI 调用顺序） | 2 | `screenshots/10-coordination-test.png` |
+
+> 注：`VenueIntegrationTest` 截图中 `VenueService.reserve` 的 AOP 日志内中文显示为菱形，
+> 是 IDEA 控制台编码（GBK）与 JVM UTF-8 输出不一致的显示问题，测试本身全部通过、功能正常；
+> 将 IDE 的 `Editor → General → Console → Default Encoding` 设为 UTF-8 即可消除。
+
 ### 8.3 提交记录（`a` 分支）
 
 | 提交 | 内容 |
