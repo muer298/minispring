@@ -32,9 +32,9 @@ cd minispring
 mvn clean verify
 ```
 
-当前 `b` 分支已包含成员 A 与 B 的第一周成果：A 完成 Bean 创建、DI、扫描和场地登记；
-B 完成作用域、生命周期、图书借还、事件、通知、审计与短信适配。JDK 21 下共 25 个测试全部通过。
-C 的代理、统计和命令队列仍在独立 `c` 分支，尚未合入本分支。
+当前 `b` 分支已包含成员 A、B、C 的第一周成果：A 完成 Bean 创建、DI、扫描和场地登记；
+B 完成作用域、生命周期、图书借还、事件、通知、审计与短信适配；C 完成正式 AOP、Metrics 和命令队列。
+JDK 21 下共 46 个测试全部通过，其中包含“B 图书业务 → C 正式代理与 Metrics”的真实集成测试。
 
 ## 场地登记演示
 
@@ -71,7 +71,7 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course
 | 生命周期 | Init、失败恢复、单例跟踪、Destroy 逆序清理、异常继续、重复关闭 | `core/lifecycle/DefaultLifecycleManager` |
 | 图书业务 | 借还接口、状态校验、学生/教师借期、记录与内存存储 | `demo-library` 的 `model`、`state`、`strategy`、`service` |
 | 事件与通知 | 同步成功事件、审计监听器、通知监听器、短信适配器 | `demo-library` 的 `event`、`notification` |
-| 容器集成 | 真实构造器 DI、singleton、生命周期与业务演示 | `LibraryApplication`、`LibraryIntegrationTest` |
+| 容器集成 | 真实构造器 DI、singleton、生命周期，以及 C 的正式代理与 Metrics | `LibraryApplication`、`LibraryIntegrationTest` |
 | 测试 | T02、T03、T08、T15—T18及销毁/失败边界 | `ScopeLifecycleTest`、`LibraryServiceTest` |
 
 ## 第一周进展（成员 A，已在 main）
@@ -98,7 +98,7 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course
 | 成员 | 需要实现 / 完成 | 主要位置 | 负责测试 |
 |---|---|---|---|
 | B | 已完成 `ScopeManager`、`LifecycleManager` 的真实实现、图书借阅与短信适配 | `minispring-core` 中 B 的目录、`demo-library` | T02、T03、T08、T15–T18及生命周期边界已通过 |
-| C | `ProxyFactory`、日志/计时拦截器与责任链、`MetricsBeanFactory`；命令队列；构建与打包 | `minispring-core` 中 C 的目录、`demo-library/command`、根 pom | T09–T13、无接口却标注 `@Monitored`、命令队列、全量 `mvn clean verify` |
+| C | 已完成 `ProxyFactory`、日志/计时拦截器与责任链、`MetricsBeanFactory` 和命令队列 | `minispring-core` 中 C 的目录、`demo-library/command`、根 pom | T09–T13、命令队列及 B/C 真实集成已通过 |
 | A | 保持 `register`/DI/Context/扫描/场地代码不变；负责接线、联调与 D7 全量回归 | A 的既有文件，仅装配入口 | T01、T04–T07、T14 已通过；联调失败按归属修复 |
 
 ### D1 已冻结的接口契约（B/C 直接实现，不要改对方或 A 的实现类）
@@ -142,11 +142,11 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" edu.course
 
 ### 当前已知限制
 
-- `new MiniApplicationContext()` 已使用 B 的真实作用域和生命周期；代理仍暂用 `core.support` 的过渡实现，
-  待 C 分支集成后替换为正式 AOP 实现。
+- `new MiniApplicationContext()` 已使用 B 的真实作用域和生命周期；无参构造的代理仍是过渡实现。
+  C 的正式 AOP/Metrics 已通过四参数构造完成真实集成验证。
 - 扫描只识别普通编译输出目录中直接标注 `@Component` 的具体类，按简单名首字母小写命名；
   不扫描 JAR、模块路径、内部类或组合注解；重名明确报错。
-- 场地通知为内存测试替身，不发送真实邮件；代理轨迹由测试替身记录，C 的真实日志/计时拦截器待集成。
+- 场地通知为内存测试替身，不发送真实邮件；C 的正式日志/计时链已在图书业务集成测试中验证。
 - 容器按任务书只要求单线程正确性；不支持字段/Setter/集合注入。
 
 ## 开发约定
