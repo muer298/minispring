@@ -208,3 +208,65 @@ Qualifier 选中 emailNotice: 场地已登记:DEMO-1:实验楼 302
    不扫描 JAR、模块路径、内部类或组合注解；同名定义明确报错。
 5. **未做**：字段/Setter 注入、集合注入、`@ComponentScan` 开关、并发与事务；均不在任务书范围内。
 6. 场地通知是内存替身，不发送真实邮件；演示输出来自真实容器，未伪造。
+
+## 8. A 的个人贡献与总结
+
+本节为《设计大作业》要求的"个人贡献和总结"，只列 A 本人实现与验证的内容；
+B 的作用域/生命周期与图书业务、C 的代理/统计/命令队列由各自负责人汇总，不在此冒领。
+
+### 8.1 代码贡献（A 主责文件）
+
+| 范围 | 交付内容 | 位置 |
+|---|---|---|
+| 定义与注册 | 5 个注解、`BeanDefinition`、注册表、唯一名称与状态校验 | `core/annotation`、`core/definition` |
+| 创建与注入 | 构造器反射创建、按类型候选、`@Qualifier`、缺失/歧义/类型不符异常、循环路径与失败标记复位 | `core/creation/BeanCreator`、`core/DefaultBeanFactory` |
+| Context 外观 | `register`/`scan`/`start`/`getBean`/`close` 与状态机、`AutoCloseable` | `core/context/MiniApplicationContext` |
+| 组件扫描（进阶） | `@Component` 限定目录扫描，只登记定义不实例化，统一进注册表 | `core/scan/ComponentScanner` |
+| 场地业务 | 登记→回执→模拟通知，`@Qualifier` 选邮件，经接口代理调用，统计入口 | `demo-venue` 全部 |
+| 集成接线（D8） | 默认引导代理由过渡实现切到 C 的真实 `AopProxyFactory`，并暴露统计装饰器入口 | `core/support/BootstrapComponents` |
+| 综合演示（D12） | 注册/DI/循环/扫描/场地/统计五合一可运行入口 | `demo-venue/FrameworkDemo` |
+
+### 8.2 测试贡献与真实结果
+
+A 主责测试：`FrameworkCreationTest`（T01、T04–T07、T14）、`ScannerTest`、`ScanConsistencyTest`（D8 一致性 2 项）、
+`VenueIntegrationTest`（V02）、`CoordinationTest`（SPI 调用顺序）、重复注册/缺失/多构造器/关闭后获取等异常用例。
+
+- 第一周（A 单独）：13 个测试全部通过。
+- 第二周（A 的 `a` 分支合并 B/C 后）：`mvn clean verify` = **46 个测试全部通过**
+  （`minispring-tests` 42 + `demo-library` 4；0 失败、0 错误、0 跳过）。
+- D12 综合演示五段全部成功，含循环路径 `a -> b -> a` 与"失败标记已复位"。
+
+### 8.3 提交记录（`a` 分支）
+
+| 提交 | 内容 |
+|---|---|
+| `ba044ec` | A 第一周：容器核心、场地登记与扫描 |
+| `9ea9856` | A 第一周 README 成果与 D4–D7 交接 |
+| `2933eb1` | 合并 C 第一周（代理/统计/命令队列） |
+| `4d6bb4d` | A 第二周：集成、扫描一致性、冻结与演示 |
+| `50f21cf`、`acc283f`、`85c545d` | 修正 IDE 静态警告与演示命令的终端兼容写法 |
+
+> b 分支以快进方式合入（B 的 `fc414ca`、`41dfcf6`），A 未修改 B/C 的实现类。
+
+### 8.4 文档与材料贡献
+
+- `docs/A_week1_design_notes.md`：D1 接口契约、计算规则、第一版时序图与交接。
+- `docs/A_week2_design_notes.md`（本文）：Bean 创建及注入时序图（真实三组件版）、
+  Bean 获取计算规则、场地章节、D8–D14 演示证据、设计决策与个人总结。
+- `README.md`：集成完成后的真实状态、两条演示命令与限制说明（供 C 汇总）。
+
+### 8.5 个人总结
+
+两周里我负责的是"定义与创建"这条主干：把 Bean 的登记、类型解析、构造器注入、循环检测与 Context
+外观做成一条稳定链路，并用 D1 的 SPI 契约把它与 B 的作用域/生命周期、C 的代理/统计解耦。
+最关键的收获是 D8——只需改一处引导装配（`BootstrapComponents.proxyFactory()`），
+A 的容器代码零改动就让三方真实实现跑通，验证了"面向接口组合、各写各的实现文件"的设计确实降低了集成成本。
+扫描作为进阶项，我没有另起一套创建流程，而是让它只生成定义、沿用同一个工厂，因此扫描与显式注册的行为天然一致，
+这一点由 `ScanConsistencyTest` 用真实 AOP 验证。
+
+协作上，我按分工只修改自己负责的文件：B/C 的实现类一行未改，DOCX 汇总、根构建与打包留给 C，
+我只提供可复现的演示命令、设计材料和真实测试结果。集成中的两处真实缺陷（循环依赖路径反序、
+IDE 静态警告与 PowerShell 命令写法）都已在自己的分支修复并回归。
+
+已知限制如实记录：不支持字段/Setter 注入、集合注入与并发；扫描仅覆盖普通输出目录下的直接 `@Component` 类；
+场地通知为内存替身。这些均不在任务书范围内或已在第 7 节说明，未把它们写成已完成。
