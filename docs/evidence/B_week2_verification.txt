@@ -1,0 +1,41 @@
+成员 B 第二周真实验证记录
+验证日期：2026-12-15（Asia/Shanghai）
+环境：JDK 21，Maven 3.9+
+
+一、全量构建
+命令：mvn clean verify
+结果：
+  demo-library       8 tests, 0 failures, 0 errors, 0 skipped
+  minispring-tests  48 tests, 0 failures, 0 errors, 0 skipped
+  total             56 tests, 0 failures, 0 errors, 0 skipped
+  BUILD SUCCESS
+
+二、B 综合演示
+命令：
+  mvn -q -pl demo-library -am package
+  java "-Dfile.encoding=UTF-8" -cp "demo-library/target/classes:minispring-core/target/classes" edu.course.demo.library.BWeek2Demo
+
+真实输出：
+=== 1. 作用域与生命周期 ===
+singleton 两次为同一对象: true
+prototype 两次为不同对象: true
+关闭前事件: [init:first, init:second]
+关闭后事件: [init:first, init:second, destroy:second, destroy:first]
+prototype 初始化/销毁次数: 2/0
+
+=== 2. 借还、状态、事件与短信 ===
+BORROWED:B-D12-1:student-01:DUE=2026-12-29
+学生图书状态: BORROWED
+BORROWED:B-D12-2:teacher-01:DUE=2027-01-14
+重复借阅被拒绝: 图书已有未归还记录: B-D12-1
+RETURNED:B-D12-1:student-01:ON=2026-12-15
+归还后状态: AVAILABLE
+审计事件数: 3
+模拟短信数: 3
+
+=== 3. 替换短信供应商 ===
+[备用短信] teacher-02 <- 借阅成功: 适配器替换演示，应还日期 2027-01-14
+备用短信记录数: 1
+借还服务、事件发布器和通知监听器均未修改
+
+说明：输出中 AOP 日志/计时数值随机器略有变化，业务结果与数量应保持一致。

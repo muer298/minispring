@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1060" viewBox="0 0 1600 1060">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#536273"/>
+    </marker>
+    <style>
+      .title{font:700 30px Arial,"Microsoft YaHei",sans-serif;fill:#172b4d}.sub{font:16px Arial,"Microsoft YaHei",sans-serif;fill:#536273}
+      .t{font:700 17px Arial,"Microsoft YaHei",sans-serif;fill:#172b4d}.s{font:14px Arial,"Microsoft YaHei",sans-serif;fill:#42526e}
+      .a{fill:#e8f1ff;stroke:#3973b8;stroke-width:2}.b{fill:#e9f8ed;stroke:#348a4b;stroke-width:2}.c{fill:#fff1df;stroke:#c77b20;stroke-width:2}
+      .line{stroke:#536273;stroke-width:2;fill:none;marker-end:url(#arrow)}.dash{stroke:#8290a3;stroke-width:2;fill:none;stroke-dasharray:7 6;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="1060" fill="#fbfcfe"/>
+  <text x="800" y="45" text-anchor="middle" class="title">MiniSpring 框架核心结构与 B 模块职责</text>
+  <text x="800" y="73" text-anchor="middle" class="sub">蓝色：A 定义与创建　绿色：B 作用域 / 生命周期 / 图书业务　橙色：C 代理与统计</text>
+
+  <rect x="650" y="100" rx="12" ry="12" width="300" height="70" class="a"/>
+  <text x="800" y="128" text-anchor="middle" class="t">MiniApplicationContext [A]</text><text x="800" y="151" text-anchor="middle" class="s">register / start / getBean / close</text>
+  <rect x="650" y="205" rx="12" ry="12" width="300" height="70" class="c"/>
+  <text x="800" y="233" text-anchor="middle" class="t">MetricsBeanFactory [C]</text><text x="800" y="256" text-anchor="middle" class="s">只统计外部 getBean 请求</text>
+  <rect x="650" y="310" rx="12" ry="12" width="300" height="70" class="a"/>
+  <text x="800" y="338" text-anchor="middle" class="t">DefaultBeanFactory [A]</text><text x="800" y="361" text-anchor="middle" class="s">查缓存 → 创建 → 初始化 → 代理 → 存储</text>
+  <path d="M800 170 L800 205" class="line"/><path d="M800 275 L800 310" class="line"/>
+
+  <rect x="70" y="430" rx="12" ry="12" width="300" height="82" class="a"/>
+  <text x="220" y="460" text-anchor="middle" class="t">BeanCreator [A]</text><text x="220" y="484" text-anchor="middle" class="s">构造器选择 / 递归 DI / 循环检测</text>
+  <rect x="450" y="430" rx="12" ry="12" width="300" height="82" class="b"/>
+  <text x="600" y="458" text-anchor="middle" class="t">DefaultScopeManager [B]</text><text x="600" y="482" text-anchor="middle" class="s">singleton 缓存</text><text x="600" y="501" text-anchor="middle" class="s">prototype 不缓存</text>
+  <rect x="850" y="430" rx="12" ry="12" width="300" height="82" class="b"/>
+  <text x="1000" y="458" text-anchor="middle" class="t">DefaultLifecycleManager [B]</text><text x="1000" y="482" text-anchor="middle" class="s">@Init / @Destroy / 失败回滚</text><text x="1000" y="501" text-anchor="middle" class="s">成功顺序跟踪 / 逆序清理</text>
+  <rect x="1230" y="430" rx="12" ry="12" width="300" height="82" class="c"/>
+  <text x="1380" y="458" text-anchor="middle" class="t">AopProxyFactory [C]</text><text x="1380" y="482" text-anchor="middle" class="s">JDK 动态代理</text><text x="1380" y="501" text-anchor="middle" class="s">日志外层 / 计时内层</text>
+  <path d="M700 380 L220 430" class="line"/><path d="M760 380 L600 430" class="line"/><path d="M840 380 L1000 430" class="line"/><path d="M900 380 L1380 430" class="line"/>
+
+  <rect x="570" y="565" rx="12" ry="12" width="460" height="90" class="b"/>
+  <text x="800" y="594" text-anchor="middle" class="t">ManagedBean [B]</text><text x="800" y="619" text-anchor="middle" class="s">target：原始对象，生命周期销毁使用</text><text x="800" y="640" text-anchor="middle" class="s">external：最终对外对象，可能是 C 的代理</text>
+  <path d="M600 512 L710 565" class="line"/><path d="M1000 512 L890 565" class="line"/><path d="M1380 512 L1000 585" class="line"/>
+
+  <rect x="80" y="720" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="210" y="749" text-anchor="middle" class="t">DefaultLibraryService</text><text x="210" y="773" text-anchor="middle" class="s">LibraryOperations 业务门面</text>
+  <rect x="390" y="700" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="520" y="729" text-anchor="middle" class="t">BorrowOperation</text><text x="520" y="753" text-anchor="middle" class="s">借阅模板扩展点</text>
+  <rect x="390" y="810" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="520" y="839" text-anchor="middle" class="t">ReturnOperation</text><text x="520" y="863" text-anchor="middle" class="s">归还模板扩展点</text>
+  <rect x="710" y="700" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="840" y="729" text-anchor="middle" class="t">策略 + 状态</text><text x="840" y="753" text-anchor="middle" class="s">14/30 天；AVAILABLE/BORROWED</text>
+  <rect x="710" y="810" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="840" y="839" text-anchor="middle" class="t">内存仓储</text><text x="840" y="863" text-anchor="middle" class="s">Book / LoanRecord</text>
+  <rect x="1030" y="700" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="1160" y="729" text-anchor="middle" class="t">事件发布器</text><text x="1160" y="753" text-anchor="middle" class="s">审计 + 通知观察者</text>
+  <rect x="1030" y="810" rx="12" ry="12" width="260" height="74" class="b"/>
+  <text x="1160" y="839" text-anchor="middle" class="t">SmsNotificationAdapter</text><text x="1160" y="863" text-anchor="middle" class="s">统一通知 → 第三方短信</text>
+  <rect x="1340" y="755" rx="12" ry="12" width="210" height="90" class="b"/>
+  <text x="1445" y="785" text-anchor="middle" class="t">短信供应商可替换</text><text x="1445" y="811" text-anchor="middle" class="s">RecordingSmsClient</text><text x="1445" y="832" text-anchor="middle" class="s">ConsoleSmsClient</text>
+  <path d="M800 655 L210 720" class="dash"/><path d="M340 747 L390 737" class="line"/><path d="M340 767 L390 847" class="line"/>
+  <path d="M650 737 L710 737" class="line"/><path d="M650 847 L710 847" class="line"/><path d="M650 747 L1030 737" class="line"/><path d="M650 857 L1030 747" class="line"/>
+  <path d="M1160 774 L1160 810" class="line"/><path d="M1290 847 L1340 810" class="line"/>
+
+  <rect x="70" y="935" rx="10" ry="10" width="1460" height="78" fill="#f1f3f7" stroke="#8290a3"/>
+  <text x="800" y="964" text-anchor="middle" class="t">关键不变式</text>
+  <text x="800" y="990" text-anchor="middle" class="s">只有“创建 + @Init + 代理”全部成功才缓存；singleton 缓存 external，但 @Destroy 始终作用于 target；关闭按成功初始化完成顺序逆序清理。</text>
+</svg>
