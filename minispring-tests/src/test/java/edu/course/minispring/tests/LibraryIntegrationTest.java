@@ -8,6 +8,7 @@ import edu.course.demo.library.event.SynchronousEventPublisher;
 import edu.course.demo.library.model.Book;
 import edu.course.demo.library.model.BookStatus;
 import edu.course.demo.library.notification.RecordingSmsClient;
+import edu.course.demo.library.notification.ConsoleSmsClient;
 import edu.course.demo.library.notification.SmsNotificationAdapter;
 import edu.course.demo.library.repository.InMemoryBookRepository;
 import edu.course.demo.library.repository.InMemoryLoanRepository;
@@ -100,6 +101,21 @@ class LibraryIntegrationTest {
             assertEquals(5, finalStats.totalRequests());
             assertEquals(5, finalStats.successfulRequests());
             assertEquals(0, finalStats.failedRequests());
+        }
+    }
+
+    @Test
+    void smsProviderCanBeReplacedWithoutChangingLibraryBusiness() {
+        try (MiniApplicationContext context =
+                     LibraryApplication.createContext(ConsoleSmsClient.class)) {
+            InMemoryBookRepository books = context.getBean(InMemoryBookRepository.class);
+            books.save(new Book("B-401", "短信替换测试"));
+
+            LibraryOperations operations = context.getBean(LibraryOperations.class);
+            assertTrue(operations.borrow("B-401", "teacher-2", "TEACHER")
+                    .startsWith("BORROWED:B-401"));
+            assertEquals(1, context.getBean(ConsoleSmsClient.class).messages().size());
+            assertEquals(1, context.getBean(AuditEventListener.class).events().size());
         }
     }
 

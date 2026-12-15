@@ -133,6 +133,33 @@ class ScopeLifecycleTest {
         context.close();
     }
 
+    @Test
+    void rejectsNonPublicLifecycleCallback() {
+        try (MiniApplicationContext context = new MiniApplicationContext()) {
+            context.register("privateInit", PrivateInitBean.class, ScopeType.SINGLETON);
+            context.start();
+            assertThrows(BeanCreationException.class, () -> context.getBean("privateInit"));
+        }
+    }
+
+    @Test
+    void rejectsLifecycleCallbackWithInvalidSignature() {
+        try (MiniApplicationContext context = new MiniApplicationContext()) {
+            context.register("badInit", InvalidInitBean.class, ScopeType.SINGLETON);
+            context.start();
+            assertThrows(BeanCreationException.class, () -> context.getBean("badInit"));
+        }
+    }
+
+    @Test
+    void rejectsMultipleInitCallbacks() {
+        try (MiniApplicationContext context = new MiniApplicationContext()) {
+            context.register("multipleInit", MultipleInitBean.class, ScopeType.SINGLETON);
+            context.start();
+            assertThrows(BeanCreationException.class, () -> context.getBean("multipleInit"));
+        }
+    }
+
     public static class PlainBean {
         public PlainBean() {
         }
@@ -189,5 +216,32 @@ class ScopeLifecycleTest {
                 throw new IllegalStateException("expected init failure");
             }
         }
+    }
+
+    public static class PrivateInitBean {
+        public PrivateInitBean() {
+        }
+
+        @Init
+        private void init() {
+        }
+    }
+
+    public static class InvalidInitBean {
+        public InvalidInitBean() {
+        }
+
+        @Init
+        public String init() {
+            return "invalid";
+        }
+    }
+
+    public static class MultipleInitBean {
+        public MultipleInitBean() {
+        }
+
+        @Init public void first() { }
+        @Init public void second() { }
     }
 }
