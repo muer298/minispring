@@ -1,10 +1,10 @@
-# 成员 C —— MiniSpring 两周设计与交付说明（D1–D14）
+﻿# 成员 C —— 第一周（D1–D7）设计与交付说明
 
-> 本文件是 C 的报告草稿，最终报告将合入项目根目录的 `MiniSpring项目设计文档.docx`。
-> C 负责：代理与拦截器链、访问统计装饰器、命令队列、构建/测试配置、打包脚本、D10 两张必交图。
-> 所有结论基于合并 `a`、`b` 分支后的真实代码与真实测试结果，不把未完成项算作已完成。
+> 本文件是 C 的报告草稿，不是最终提交的 DOCX 设计文档。
+> 最终报告由 C 汇总；C 负责其中「代理与拦截器链」「访问统计装饰器」「命令队列」及构建/测试配置部分。
+> 说明基于合并 `b` 分支后的真实代码与真实测试结果，不把未完成项算作已完成。
 
-## 1. 两周范围与完成状态
+## 1. 本周范围与完成状态
 
 | 日程 | 分工任务 | 代码证据 | 状态 |
 |---|---|---|---|
@@ -17,9 +17,6 @@
 | D7 | 全量回归、核对测试发现 | `mvn clean verify`：45 个测试，0 失败 | 已完成 |
 | D8 | 借还命令顺序、失败继续、真实代理集成 | `RealProxyCommandIntegrationTest`（3 个用例，真实 `AopProxyFactory` + `MetricsBeanFactory`） | 已完成并测试 |
 | D9 | 冻结 AOP/统计/命令，核对构建与全部测试 | `mvn clean verify`：48 个测试，0 失败 0 跳过 | 已完成 |
-| D10 | 交付两张必交图：C 模块结构图 + AOP 调用时序图 | `docs/c-module-structure.{mmd,svg,png}`、`docs/c-aop-sequence.{mmd,svg,png}` | 已完成并合入 main |
-| D11 | 统一 README、merge c → main、全量回归 | `git merge c` 解 README 冲突、`mvn clean verify` 51 tests 全绿 | 已完成 |
-| D12–D14 | 写个人章节 DOCX、构建最终提交包 | 本文档（补 AI 使用说明 + 个人总结后转成 DOCX）、`scripts/package.ps1 -GroupName 第三组` | 进行中 |
 
 合并记录：`origin/b`（`fc414ca` 业务实现、`41dfcf6` 文档）已合入 `c`。
 双方对 `LibraryOperations` 的内容完全一致（blob 相同），因此无冲突。
@@ -195,9 +192,8 @@ sequenceDiagram
 ## 7. 测试计划与真实结果
 
 执行命令：`mvn clean verify`（JDK 21.0.8，Maven 3.9.16）。
-结果（合并 `a`、`b`、`c` 三分支后的最终数）：**51 个测试，0 失败，0 错误，0 跳过；BUILD SUCCESS**
-（`demo-library` 4 个 + `minispring-tests` 47 个）。其中 C 直接负责 25 个：
-`AopProxyTest`(9)、`CommandQueueTest`(6)、`MetricsTest`(5)、`RealProxyCommandIntegrationTest`(3)、`CoordinationTest`(2)。
+结果：**48 个测试，0 失败，0 错误，0 跳过；BUILD SUCCESS**
+（`demo-library` 4 个 + `minispring-tests` 44 个）。
 
 | 编号 | 测试类 / 方法 | 覆盖点 | 结果 |
 |---|---|---|---|
@@ -242,7 +238,7 @@ powershell -ExecutionPolicy Bypass -File scripts/package.ps1 -GroupName 第三�
 [INFO] BUILD SUCCESS
 
 === 测试汇总（surefire 报告） ===
-Tests run: 51, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
 [OK] 全部测试通过且无跳过项
 [OK] 源码包结构自检通过（根目录为 pom.xml、README.md 与四个模块，无外套目录）
 
@@ -268,7 +264,7 @@ D8 新增 `RealProxyCommandIntegrationTest`。它与 B 的 `LibraryIntegrationTe
 D9 冻结范围与核对结果：
 - 冻结范围：`core/aop`（`AopProxyFactory`、`ChainedMethodInvocation`、日志/计时拦截器）、
   `core/metrics`、`demo-library/command`。此后只接受缺陷修复，不再新增对外能力。
-- 构建：`mvn clean verify` → 51 个测试（合并三分支后的最终数），0 失败 0 错误 0 跳过，BUILD SUCCESS。
+- 构建：`mvn clean verify` → 48 个测试，0 失败 0 错误 0 跳过，BUILD SUCCESS。
 - 打包：`scripts/package.ps1` 重跑，surefire 汇总与 Maven 输出一致，源码包结构自检通过。
 
 ## 8. 已知限制
@@ -291,67 +287,3 @@ D9 冻结范围与核对结果：
 - 给 B：`LibraryOperations` 签名保持一致；`DefaultLibraryService.borrow/returnBook` 上的 `@Monitored`
   在真实代理链下已被正确增强（D6 集成测试覆盖）。
 - 交付脚本已完成（`scripts/package.ps1`，验证输出见 7.1）；待第二周完成：统一 README 汇总与最终 DOCX 设计文档合并。
-## 10. D10 必交图说明
-
-### 10.1 C 模块结构图（`docs/c-module-structure.{mmd,svg,png}`）
-
-展示 C 负责组件的依赖方向与装配关系：
-
-- 左侧 `minispring-core` 的 `aop`、`metrics` 包只依赖 JDK 与 A 的 SPI（`core.spi.ProxyFactory`、`core.context.BeanAccessStatsProvider`），**不反向依赖**任何 demo 模块。
-- 右侧 `demo-library` 的 `command` 包只依赖同模块的 `api.LibraryOperations`，**不依赖** `service`/`repository`/`model` 的实现类。业务语义完全由 B 的实现保证。
-- 底部的 `MiniApplicationContext` 通过四参数构造把 C 的 `AopProxyFactory`（实现 `ProxyFactory` SPI）和 `MetricsBeanFactory::new`（实现 `BeanFactory` SPI）注入容器，A 的 `DefaultBeanFactory` **零修改**。
-- 颜色区分：C 自己写的类（蓝色）、依赖的 A SPI（绿色）、依赖的 B 接口（黄色）。
-
-### 10.2 AOP 调用时序图（`docs/c-aop-sequence.{mmd,svg,png}`）
-
-展示 C 的代理 + 责任链 + 统计三者组合后，从外部 `getBean` 到业务方法返回的完整调用路径：
-
-- **正常路径**：外部 `getBean` → `MetricsBeanFactory`（total+1, successful+1）→ `DefaultBeanFactory`（scope lookup → create → DI → lifecycle init → proxy decorate）→ 代理对象 → `ChainedMethodInvocation` 责任链 → `LoggingInterceptor.ENTER` → `TimingInterceptor.START` → **目标方法唯一执行一次** → `TimingInterceptor.END(finally)` → `LoggingInterceptor.EXIT(finally)` → 返回结果。
-- **异常路径**：唯一区别是目标方法抛异常，两层 finally 仍执行，异常**原样传出**，不被包装或吞掉。`MetricsBeanFactory` 计数为 `total+1, failed+1`。
-- **装饰器不变式**：构造器依赖递归解析时，`DefaultBeanFactory` 内部调用自身的 `getBean`，**不经装饰器**，因此不增加统计数。
-
-## 11. AI 使用说明
-
-本次开发在以下环节使用了 AI 辅助（声明范围：**核心逻辑代码均自行实现，AI 用于工具链、文档、debug**）：
-
-| 环节 | AI 协助内容 | 自己完成的部分 |
-|---|---|---|
-| **打包脚本** | `scripts/package.ps1` 的 PowerShell 语法与 surefire 报告 XML 解析逻辑由 AI 生成初稿，自己调整了退出码语义（失败时返回非零）和结构自检规则 | 打包策略设计、组名参数约定、外层包"恰好两文件"约束 |
-| **Git 合并与冲突解决** | `c → main` 合并的 README 三处冲突由 AI 分析并给出融合方案（保留 main 上 A 整理的统一结构 + 追加 C 最新交付项），自己手动逐块应用 | 冲突分析、合并策略决策（以 HEAD 为基础还是以 c 为基础）、最终文本审定 |
-| **Mermaid 渲染** | 本地 mermaid + jsdom 渲染链的 DOMPurify 补丁、`import mermaid` vs `require()` ESM 差异由 AI 诊断并给出修复路径；最终放弃本地渲染改用 `curl.exe` 发原始字节到 kroki.io 是自己的决定 | 两张图的 mmd 源码（节点定义、连线、color classDef、rect 分块）、标题策略（去掉中文 title 避免解析器 bug）、kroki 作为最终渲染方案的决策 |
-| **PowerShell 编码** | `Get-Content` 默认 GBK 读 UTF8 mmd 文件导致换行损坏的问题，AI 提示加 `-Encoding UTF8` 参数；`git status -sb` 在 PowerShell 里 alias 冲突也由 AI 诊断 | 发现编码问题、验证修复 |
-| **Git 操作** | `git -c http.version=HTTP/1.1 push origin c`（Windows 下 HTTP/1.1 避免 413 错误）由 AI 给出参数 | 推送策略、分支合并顺序决策 |
-| **代码 review** | `BootstrapComponents.proxyFactory()` 由 A 切换为 `AopProxyFactory` 的变更由 AI 在合并后第一时间发现并确认，自己核实了装配点无冲突 | 对 A 的变更做了验证，确认 AOP 链实际生效 |
-
-**未使用 AI 的核心部分**：`AopProxyFactory` 代理决策逻辑（接口方法定位实现方法、`@Monitored` 检查顺序）、`ChainedMethodInvocation.proceed()` 链推进语义、`MetricsBeanFactory` 装饰器计数规则与递归隔离、`RealProxyCommandIntegrationTest` 的真实装配与断言设计——这些都自己写，AI 未参与。
-
-## 12. 个人总结
-
-### 12.1 两周主要收获
-
-1. **接口隔离的真实体验**：C 的所有组件（代理、装饰器、命令）都只依赖 A/B 冻结的 SPI/API，不碰对方实现。合并时 A 切换 `BootstrapComponents.proxyFactory()`、B 切换 `DefaultLibraryService` 内部状态机，C 的 25 个测试没有一个需要改——这是「面向接口编程」从教科书走向真实项目的时刻。
-
-2. **设计模式不是模板是约束**：之前学代理/装饰器/命令只是背定义，这次需要在真实 Spring-like 容器里同时使用三种模式，并保证它们组合后不冲突（装饰器不影响作用域语义、代理只增强 `@Monitored` 方法、命令不耦合业务状态）。`MetricsBeanFactory` 装饰器的"递归不计数"不变式最考验组合能力——A 的 `DefaultBeanFactory` 在构造器依赖注入时内部递归调用自己的 `getBean`，我必须让这些内部调用绕过装饰器，否则统计会被放大。
-
-3. **测试驱动设计（但不是先写测试）**：C 的开发顺序是"写实现 → 写测试 → 运行发现边界条件 → 修实现"。`AopProxyTest.t11_monitoredBeanInjectedByInterfaceIsProxyAndImplClassGetFails` 这个用例最初只是想验证"接口注入仍拿到代理"，跑的时候发现"按实现类获取代理"会抛 `ClassCastException`，我把它升级成了显式失败提示的测试，反过来约束了 `MiniApplicationContext` 的类型匹配逻辑。
-
-### 12.2 遇到的困难与解决
-
-| 困难 | 耗时 | 解决方式 |
-|---|---|---|
-| mermaid 本地渲染链（jsdom + DOMPurify + ESM）层层报错 | ~4 小时 | 放弃本地，改用 `curl.exe --data-binary` 发原始字节到 kroki.io，一次成功 |
-| README 三处合并冲突，两边版本都有道理 | ~1 小时 | 以 HEAD（main）为基础保留 A 整理的统一结构，追加 C 的 D10/D8/D6 内容作为新增条目 |
-| PowerShell 默认 GBK 读 UTF8 mmd，换行被吞导致 mermaid 粘成一行 | ~30 分钟 | 显式加 `-Encoding UTF8`；Node 脚本用 `fs.readFileSync(file, 'utf8')` |
-| Windows 下 Git push 413 Request Entity Too Large | ~15 分钟 | 加 `-c http.version=HTTP/1.1` 强制 HTTP/1.1 |
-
-### 12.3 与 A/B 的协作体会
-
-- 与 A：A 负责框架核心（Context、BeanFactory、扫描），C 做横切能力（AOP、统计）。边界清晰但有一处交集——`BootstrapComponents.proxyFactory()` 默认返回值。C 提出了四参数构造方案，A 采纳并在 D8 切换为 `AopProxyFactory`，零冲突完成集成。
-- 与 B：B 负责业务模块，C 做命令队列。`LibraryOperations` 接口签名双方在 D1 就冻结了，之后 B 内部怎么实现（状态机、学生/教师借期区别、事件通知）C 都不关心，命令层完全适配。合并时两个分支的 `LibraryOperations.java` blob 完全相同——这是接口冻结的力量。
-- **最重要的一条协作教训**：不要假设对方会按你期望的方式写代码，但可以确保自己的代码在对方改变实现后仍然工作。
-
-### 12.4 对 MiniSpring 项目的整体理解
-
-MiniSpring 不是一个"从零造一个 Spring"的大工程，而是一个**教学切片**——它只实现了 Spring 最核心的三件事：Bean 创建与 DI、作用域与生命周期、AOP 代理。去掉了自动配置、条件装配、事件总线（B 做了简化版）、SpEL、数据绑定等所有高级特性，把每一个设计决策都暴露在你面前：为什么需要 `BeanDefinition` 而不是直接反射 class？为什么代理要分"外部引用"和"内部 target"？为什么装饰器要单独一层而不是把统计逻辑塞进工厂？
-
-回答这些问题比实现功能本身更有价值。
