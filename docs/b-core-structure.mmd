@@ -1,0 +1,38 @@
+flowchart TB
+    App[应用 / Demo] --> Ctx[MiniApplicationContext<br/>A: 容器外观]
+    Ctx --> Metrics[MetricsBeanFactory<br/>C: 外部获取统计]
+    Metrics --> Factory[DefaultBeanFactory<br/>A: 创建协调]
+    Factory --> Creator[BeanCreator<br/>A: 构造器 DI]
+    Factory --> Scope[ScopeManager<br/>B: 作用域接口]
+    Scope --> ScopeImpl[DefaultScopeManager<br/>B: singleton 缓存 / prototype 不缓存]
+    Factory --> Life[LifecycleManager<br/>B: 生命周期接口]
+    Life --> LifeImpl[DefaultLifecycleManager<br/>B: Init / Destroy / 失败回滚]
+    Factory --> Proxy[ProxyFactory<br/>C: 代理接口]
+    Proxy --> Aop[AopProxyFactory<br/>C: JDK 代理与责任链]
+    ScopeImpl --> Managed[ManagedBean<br/>B: target + external + scope]
+    LifeImpl --> Target[target 原始目标<br/>销毁使用]
+    Aop --> External[external 对外对象<br/>可能是代理]
+    Target --> Managed
+    External --> Managed
+    Managed --> Result[返回 / 注入 external]
+
+    Result --> Library[LibraryOperations<br/>B: 图书业务接口]
+    Library --> Service[DefaultLibraryService<br/>B: 业务门面]
+    Service --> Borrow[BorrowOperation<br/>B: 借阅模板扩展]
+    Service --> Return[ReturnOperation<br/>B: 归还模板扩展]
+    Borrow --> Policy[LoanPolicyResolver<br/>B: 14 / 30 天策略]
+    Borrow --> State[BookState<br/>B: AVAILABLE / BORROWED]
+    Return --> State
+    Borrow --> Events[SynchronousEventPublisher<br/>B: 同步观察者]
+    Return --> Events
+    Events --> Audit[AuditEventListener<br/>B: 审计]
+    Events --> Notice[NotificationEventListener<br/>B: 通知]
+    Notice --> Adapter[SmsNotificationAdapter<br/>B: 第三方短信适配]
+    Adapter --> Sms[ThirdPartySmsClient<br/>Recording / Console 可替换]
+
+    classDef a fill:#e8f1ff,stroke:#3973b8,color:#17365d;
+    classDef b fill:#e9f8ed,stroke:#348a4b,color:#174c27;
+    classDef c fill:#fff1df,stroke:#c77b20,color:#6a3906;
+    class Ctx,Factory,Creator a;
+    class Scope,ScopeImpl,Life,LifeImpl,Managed,Target,External,Library,Service,Borrow,Return,Policy,State,Events,Audit,Notice,Adapter,Sms b;
+    class Metrics,Proxy,Aop c;

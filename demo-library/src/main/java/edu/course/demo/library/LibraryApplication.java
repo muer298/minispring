@@ -7,6 +7,7 @@ import edu.course.demo.library.event.SynchronousEventPublisher;
 import edu.course.demo.library.model.Book;
 import edu.course.demo.library.notification.RecordingSmsClient;
 import edu.course.demo.library.notification.SmsNotificationAdapter;
+import edu.course.demo.library.notification.ThirdPartySmsClient;
 import edu.course.demo.library.repository.InMemoryBookRepository;
 import edu.course.demo.library.repository.InMemoryLoanRepository;
 import edu.course.demo.library.service.BorrowOperation;
@@ -36,13 +37,21 @@ public final class LibraryApplication {
     }
 
     public static MiniApplicationContext createContext() {
+        return createContext(RecordingSmsClient.class);
+    }
+
+    /**
+     * 用同一套图书业务装配替换短信供应商；调用方只选择实现类，业务服务与监听器无需修改。
+     */
+    public static MiniApplicationContext createContext(
+            Class<? extends ThirdPartySmsClient> smsClientType) {
         MiniApplicationContext context = new MiniApplicationContext();
         register(context, "bookRepository", InMemoryBookRepository.class);
         register(context, "loanRepository", InMemoryLoanRepository.class);
         register(context, "studentPolicy", StudentLoanPolicy.class);
         register(context, "teacherPolicy", TeacherLoanPolicy.class);
         register(context, "policyResolver", LoanPolicyResolver.class);
-        register(context, "smsClient", RecordingSmsClient.class);
+        register(context, "smsClient", smsClientType);
         register(context, "smsAdapter", SmsNotificationAdapter.class);
         register(context, "auditListener", AuditEventListener.class);
         register(context, "notificationListener", NotificationEventListener.class);
