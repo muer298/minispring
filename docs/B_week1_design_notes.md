@@ -1,6 +1,6 @@
 # 成员 B 第一周任务说明
 
-本文记录成员 B 在 D1—D7 完成的代码、设计决策、测试证据和与 A/C 的交接边界。说明基于当前 `b` 分支的真实实现，不把尚未合入的 C 分支结果算作 B 的完成项。
+本文记录成员 B 在 D1—D7 完成的代码、设计决策、测试证据和与 A/C 的交接边界。当前 `b` 分支已包含 C 的正式实现，并补充了 B 图书业务到 C 代理与 Metrics 的真实集成证据。
 
 ## 1. 第一周完成范围
 
@@ -12,7 +12,7 @@
 | D4 | 向真实容器交付作用域和初始化 | `BootstrapComponents` 默认装配 B 的两个真实实现；`ScopeLifecycleTest` |
 | D5 | Destroy、逆序清理；归还、事件、通知、审计、短信 | `DefaultLifecycleManager.destroyAll()`；`event`、`notification` 包 |
 | D6 | 图书业务接入真实容器；覆盖 T15—T18 | `LibraryApplication`、`LibraryIntegrationTest`、`LibraryServiceTest` |
-| D7 | 全量回归并记录结果 | JDK 21 下执行 `mvn clean verify`，25 个测试全部通过 |
+| D7 | 全量回归并记录结果 | JDK 21 下执行 `mvn clean verify`，46 个测试全部通过 |
 
 ## 2. 作用域与对象管理
 
@@ -133,7 +133,7 @@ C 的命令队列只需要依赖这个接口，不需要访问 Book、仓储或 
 - T17：拒绝重复借阅时状态、记录、事件、短信均不增加；
 - T18：只有当前借阅人可归还，成功归还恢复 AVAILABLE 并产生事件。
 
-`LibraryIntegrationTest` 使用 `LibraryApplication.createContext()` 证明业务由 A 的真实容器完成构造器 DI，并经过 B 的 singleton/生命周期组件。
+`LibraryIntegrationTest` 包含两条集成路径：第一条使用 `LibraryApplication.createContext()` 证明业务由 A 的真实容器完成构造器 DI，并经过 B 的 singleton/生命周期组件；第二条 `libraryBusinessUsesOfficialAopProxyAndMetricsDecorator` 显式装配 B 的真实 Scope/Lifecycle 与 C 的 `AopProxyFactory`、`MetricsBeanFactory`，验证图书服务对外是 JDK 代理、singleton 复用同一代理、递归 DI 不重复计数、借还方法不被误算成 Bean 获取，并保持状态、事件和短信行为正确。
 
 ### 执行命令
 
@@ -147,8 +147,8 @@ mvn clean verify
 
 ```text
 demo-library:       4 tests, 0 failures, 0 errors, 0 skipped
-minispring-tests:  21 tests, 0 failures, 0 errors, 0 skipped
-total:             25 tests, 0 failures, 0 errors, 0 skipped
+minispring-tests:  42 tests, 0 failures, 0 errors, 0 skipped
+total:             46 tests, 0 failures, 0 errors, 0 skipped
 BUILD SUCCESS
 ```
 
@@ -165,8 +165,8 @@ java -cp "demo-library/target/classes:minispring-core/target/classes" \
 ## 8. 与 A/C 的交接
 
 - A：无需修改 `DefaultBeanFactory`。默认装配点已经使用 B 的真实 Scope/Lifecycle，实现仍遵守 A 冻结的 SPI。
-- C：`LibraryOperations` 的方法签名与 `c` 分支一致；命令包继续保持 `command → api` 单向依赖。
-- C 的 AOP/Metrics 当前尚未合入 `b`。`DefaultLibraryService.borrow/returnBook` 已标记 `@Monitored`，合并 C 的实现后可直接验证真实代理链。
+- C：`LibraryOperations` 的方法签名保持一致；命令包继续保持 `command → api` 单向依赖。
+- C 的 AOP/Metrics 已合入 `b`。`DefaultLibraryService.borrow/returnBook` 的 `@Monitored` 方法已通过正式代理链和 Metrics 装饰器的联合测试。
 - `SimpleScopeManager`、`SimpleLifecycleManager` 仍保留为 A 的早期引导代码，但默认 Context 已不再使用它们。
 
 ## 9. 当前限制

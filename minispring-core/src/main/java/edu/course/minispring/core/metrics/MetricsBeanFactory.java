@@ -2,7 +2,6 @@ package edu.course.minispring.core.metrics;
 
 import edu.course.minispring.core.context.BeanAccessStats;
 import edu.course.minispring.core.context.BeanAccessStatsProvider;
-import edu.course.minispring.core.exception.MiniSpringException;
 import edu.course.minispring.core.spi.BeanFactory;
 
 import java.util.Objects;
