@@ -6,3 +6,8 @@ target/
 .settings/
 .DS_Store
 dist/
+# C 负责的 mermaid 本地渲染工具链
+node_modules/
+package.json
+package-lock.json
+tools/*.mjs

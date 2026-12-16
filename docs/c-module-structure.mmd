@@ -1,0 +1,78 @@
+%% C module structure with dependency direction
+flowchart TB
+
+    subgraph spi["Shared SPI (core.spi)"]
+        SPI_PROXY["ProxyFactory"]
+        SPI_FACT["BeanFactory"]
+        SPI_SCOPE["ScopeManager"]
+        SPI_LIFE["LifecycleManager"]
+        SPI_ACCESS["BeanAccessStatsProvider"]
+    end
+
+    subgraph A["A: Core Creation / Scanning / DI"]
+        ABF["DefaultBeanFactory"]
+        ASCAN["Scanner"]
+        AMINI["MiniApplicationContext"]
+        ASUPPORT["BootstrapComponents"]
+    end
+
+    subgraph B["B: Scope / Lifecycle"]
+        BSCOPE["DefaultScopeManager"]
+        BLIFE["DefaultLifecycleManager"]
+        BMAG["ManagedBean"]
+    end
+
+    subgraph C["C: AOP / Metrics / Command"]
+        CAOP["AopProxyFactory"]
+        CLOG["LoggingInterceptor (outer)"]
+        CTIME["TimingInterceptor (inner)"]
+        CMETRIC["MetricsBeanFactory (decorator)"]
+        CCMD["demo-library/command"]
+    end
+
+    subgraph DEMO["Demo Layer"]
+        DLIB["demo-library (B+C)"]
+        DVENUE["demo-venue (A)"]
+    end
+
+    ABF   -- implements --> SPI_FACT
+    BSCOPE -- implements --> SPI_SCOPE
+    BLIFE -- implements --> SPI_LIFE
+    CAOP  -- implements --> SPI_PROXY
+    CMETRIC -. decorates .-> SPI_FACT
+    CMETRIC -- implements --> SPI_ACCESS
+
+    AMINI -- getBean --> CMETRIC
+    CMETRIC -- stats --> SPI_ACCESS
+    CMETRIC -- delegates --> ABF
+    ABF -- lookup/store --> BSCOPE
+    ABF -- initialize/destroy --> BLIFE
+    ABF -- decorate @Monitored --> CAOP
+
+    ABF -. depends on SPI only .-> SPI_PROXY
+    ABF -. depends on SPI only .-> SPI_SCOPE
+    ABF -. depends on SPI only .-> SPI_LIFE
+    AMINI -. depends on SPI only .-> SPI_PROXY
+    AMINI -. depends on SPI only .-> SPI_FACT
+    ASUPPORT -. wires 4 args .-> CAOP & CMETRIC
+
+    CLOG -. depends on SPI only .-> SPI_PROXY
+    CTIME -. depends on SPI only .-> SPI_PROXY
+    CCMD -. calls LibraryOperations .-> DLIB
+
+    CAOP -- outer --> CLOG
+    CAOP -- inner --> CTIME
+
+    DLIB --> DVENUE
+
+    classDef spi fill:#E8F4FF,stroke:#3B82F6,color:#1E3A5F
+    classDef a fill:#FEF3C7,stroke:#D97706,color:#7C2D12
+    classDef b fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef c fill:#FCE7F3,stroke:#DB2777,color:#831843
+    classDef demo fill:#F3F4F6,stroke:#6B7280,color:#111827
+
+    class SPI_PROXY,SPI_FACT,SPI_SCOPE,SPI_LIFE,SPI_ACCESS spi
+    class ABF,ASCAN,AMINI,ASUPPORT a
+    class BSCOPE,BLIFE,BMAG b
+    class CAOP,CLOG,CTIME,CMETRIC,CCMD c
+    class DLIB,DVENUE demo

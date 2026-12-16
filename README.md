@@ -33,10 +33,10 @@ cd minispring
 mvn clean verify
 ```
 
-当前 `main` 与 `a` 已合并，包含成员 A、B、C 完整两周成果：A 的定义/创建/DI/扫描/场地与第二周集成冻结，
-B 的作用域/生命周期/图书借还/事件/通知/审计/短信，C 的代理/统计/命令队列与 D6 打包工程。
+当前集成代码包含成员 A、B、C 的两周成果：A 的定义/创建/DI/扫描/场地与第二周集成冻结，
+B 的作用域/生命周期/图书借还/事件/通知/审计/可替换短信及第二周边界与演示，C 的代理/统计/命令队列与 D6 打包工程。
 默认容器已装配 C 的真实 AOP 代理与 B 的真实生命周期；统计通过四参数构造可选接入。
-JDK 21 下全量测试结果见下方「全量回归」，包含“B 图书业务 → C 正式代理与 Metrics”的真实集成测试。
+JDK 21 下全量测试为 **56 个测试、0 失败、0 错误、0 跳过**，包含“B 图书业务 → C 正式代理与 Metrics”及短信供应商替换的真实集成测试。
 
 ## 交付与打包
 
@@ -101,6 +101,17 @@ java "-Dfile.encoding=UTF-8" -cp "demo-library/target/classes;minispring-core/ta
 输出一次学生借阅、一次归还，以及 2 条审计事件和 2 条模拟短信。设计见
 [`docs/B_week1_design_notes.md`](docs/B_week1_design_notes.md)。
 
+### B 第二周综合演示（作用域/销毁/借还/状态/短信替换）
+
+```bash
+mvn -q -pl demo-library -am package
+java "-Dfile.encoding=UTF-8" -cp "demo-library/target/classes;minispring-core/target/classes" edu.course.demo.library.BWeek2Demo
+```
+
+依次演示 singleton/prototype、初始化与逆序销毁、prototype 不自动销毁、学生/教师借期、
+失败无副作用、状态迁移、审计/短信，以及不修改业务代码替换短信供应商。完整讲解见
+[`docs/B_week2_delivery.md`](docs/B_week2_delivery.md)。
+
 > Windows 下 classpath 分隔符用 `;`；Linux/macOS 换成 `:`。设计文档与演示输出中的中文，
 > 建议加 `"-Dfile.encoding=UTF-8"`。**参数要带引号**：PowerShell 会把不带引号的 `-Dfile.encoding=UTF-8`
 > 拆开（报"找不到主类 .encoding=UTF-8"），bash 下带引号也无影响，因此统一写成带引号的单行命令。
@@ -143,6 +154,20 @@ java "-Dfile.encoding=UTF-8" -cp "demo-library/target/classes;minispring-core/ta
 
 设计材料：[`docs/A_week2_design_notes.md`](docs/A_week2_design_notes.md)。
 T02/T03/T08、T09–T13、T15–T18 分别由 B、C 负责，本分支不冒领其结果。
+
+## 第二周进展（成员 B）
+
+| 日程 | 完成内容 | 位置 / 证据 |
+|---|---|---|
+| D8 | 补齐缺失图书、非法类型、空参数、错误归还人和生命周期回调契约边界；短信供应商真实可替换 | `LibraryBoundaryTest`、`ScopeLifecycleTest`、`LibraryIntegrationTest` |
+| D9 | 冻结 Scope/Lifecycle 与图书业务；JDK 21 全量 56 个测试通过 | `mvn clean verify`、`docs/evidence/B_week2_verification.txt` |
+| D10 | 框架核心结构图、借阅计算规则、完整图书业务章节及逐类代码讲解 | `docs/b-core-structure.*`、`docs/B_week2_delivery.md` |
+| D11 | 同环境核查借还、通知、事件、生命周期清理与正式 AOP/Metrics | B 第二周验证记录 |
+| D12 | 可运行综合演示：作用域、逆序销毁、借还、状态、失败路径和短信替换 | `demo-library/.../BWeek2Demo.java` |
+| D13 | 修复适配器依赖具体短信类的问题并完成全量回归；校正文档测试数 | `SmsNotificationAdapter`、README、本说明 |
+| D14 | 完成设计决策、个人贡献、个人总结及最终验收清单 | `docs/B_week2_delivery.md` |
+
+B 第二周交付材料：[`docs/B_week2_delivery.md`](docs/B_week2_delivery.md)。
 
 ## 接口与集成交接
 

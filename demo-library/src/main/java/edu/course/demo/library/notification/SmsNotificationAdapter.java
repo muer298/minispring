@@ -6,7 +6,7 @@ import java.util.Objects;
 public final class SmsNotificationAdapter implements NotificationSender {
     private final ThirdPartySmsClient client;
 
-    public SmsNotificationAdapter(RecordingSmsClient client) {
+    public SmsNotificationAdapter(ThirdPartySmsClient client) {
         this.client = Objects.requireNonNull(client, "client");
     }
 
