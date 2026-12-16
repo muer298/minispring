@@ -1,0 +1,91 @@
+%% C main responsibility -- AOP call sequence diagram
+%% Fixed trace: log-enter -> timer-start -> target -> timer-end -> log-exit
+%% Two paths: SUCCESS (normal) and FAILURE (exception still triggers finally)
+%% Also shows MetricsBeanFactory decorator counting external getBean only.
+
+sequenceDiagram
+
+    participant Client as External getBean("libraryService")
+    participant MBF as MetricsBeanFactory [C]
+    participant BF as DefaultBeanFactory [A]
+    participant SCOPE as DefaultScopeManager [B]
+    participant LIFECYCLE as DefaultLifecycleManager [B]
+    participant AOP as AopProxyFactory [C]
+    participant LOG as LoggingInterceptor (outer) [C]
+    participant TIMER as TimingInterceptor (inner) [C]
+    participant TARGET as @Monitored real object
+
+    rect rgb(254, 243, 199)
+    Note over Client,BF: Container assembly (A BootstrapComponents wires C factories)
+    Client->>MBF: getBean("libraryService")
+    activate MBF
+    MBF->>BF: decorator chain
+    BF->>SCOPE: lookup("libraryService")
+    SCOPE-->>BF: Optional.empty (first time)
+    BF->>BF: reflect creation + DI
+    BF->>LIFECYCLE: initialize(bean)
+    BF->>AOP: decorate(target) [if @Monitored]
+    AOP->>LOG: wrap chain (outer)
+    LOG->>TIMER: wrap chain (inner)
+    TIMER-->>LOG: return JDK proxy
+    LOG-->>AOP: return JDK proxy
+    AOP-->>BF: return external (proxy)
+    BF->>SCOPE: store ManagedBean
+    BF-->>MBF: return external
+    deactivate MBF
+    end
+
+    rect rgb(220, 252, 231)
+    Note over Client,TARGET: Usage -- SUCCESS path
+    Client->>MBF: getBean("libraryService") [singleton cached]
+    activate MBF
+    MBF->>SCOPE: lookup
+    SCOPE-->>MBF: stored ManagedBean
+    MBF-->>Client: return proxy
+    deactivate MBF
+
+    Client->>LOG: borrow("Zhang", 1001)
+    activate LOG
+    LOG->>LOG: log-enter: borrow(Zhang,1001)
+    LOG->>TIMER: borrow("Zhang", 1001)
+    activate TIMER
+    TIMER->>TIMER: timer-start: borrow @ t0
+    TIMER->>TARGET: borrow(Zhang, 1001)
+    activate TARGET
+    TARGET-->>TIMER: OK
+    deactivate TARGET
+    TIMER->>TIMER: timer-end: borrow OK, cost=t1-t0 ms
+    TIMER-->>LOG: OK
+    deactivate TIMER
+    LOG->>LOG: log-exit: borrow OK (t1-t0 ms)
+    LOG-->>Client: result
+    deactivate LOG
+
+    Note over MBF: MetricsBeanFactory stats: total+1, success+1
+    end
+
+    rect rgb(252, 231, 243)
+    Note over Client,TARGET: Usage -- FAILURE path (exception propagated)
+    Client->>LOG: borrow("Li", 1001) [already borrowed by Zhang]
+    activate LOG
+    LOG->>LOG: log-enter: borrow(Li,1001)
+    LOG->>TIMER: borrow("Li", 1001)
+    activate TIMER
+    TIMER->>TIMER: timer-start: borrow @ t0
+    TIMER->>TARGET: borrow(Li, 1001)
+    activate TARGET
+    TARGET-->>TIMER: throw IllegalStateException("book already borrowed")
+    deactivate TARGET
+    TIMER->>TIMER: timer-end: borrow FAIL, cost=t1-t0 ms (finally runs)
+    TIMER-->>LOG: throw IllegalStateException
+    deactivate TIMER
+    LOG->>LOG: log-exit: borrow FAIL (t1-t0 ms) (finally runs)
+    LOG-->>Client: exception re-thrown unchanged
+    deactivate LOG
+
+    Note over MBF: MetricsBeanFactory stats: total+1, failed+1
+    end
+
+    rect rgb(241, 245, 249)
+    Note over MBF: Decorator invariant: only external getBean is counted. Recursive internal calls from DefaultBeanFactory bypass MetricsBeanFactory, so nested DI does NOT inflate the statistics.
+    end
